@@ -2,7 +2,7 @@
 
 MarkPad is a mobile-first markdown note editor. Boon is replacing Markor (Android) with it. It runs two ways from the same code:
 
-1. **PWA**: static files, hosted over HTTPS (planned: GitHub Pages), installed to the Android home screen. It works offline.
+1. **PWA**: static files on GitHub Pages at https://lotr2929.github.io/MarkPad/ (served from `main`, root folder; every push to `main` goes live). Boon installed it on his Android home screen on 20 Dec 2026. It works offline.
 2. **claude.ai artifact**: https://claude.ai/artifact/8NBPXwz4SSuSTAcwxrnJMh (slug `3ba4fdef-910b-4536-a2f1-07de8deb848c`). This version uses Boon's Google Drive connector through `claude.use("mcp")`.
 
 ## User preferences
@@ -38,6 +38,5 @@ MarkPad is a mobile-first markdown note editor. Boon is replacing Markor (Androi
 
 ## Open ideas / next steps
 1. **True in-place Drive saving for the PWA:** a Google Cloud OAuth client, Google Identity Services plus the Drive REST API (`files.update` with media upload). Use the `drive.file` scope, plus the Google Picker to open existing files. Boon was offered this as "option 2".
-2. Host the PWA on GitHub Pages and walk Boon through installing it from Chrome on his phone.
-3. Toast UI 3.x is unmaintained-ish. If its quirks pile up, consider Milkdown or Tiptap with markdown serialization.
-4. Typing in Formatted mode puts every Enter-separated line in its own paragraph. If Boon wants tight single-line breaks, emit trailing-backslash hard breaks instead.
+2. Toast UI 3.x is unmaintained-ish. If its quirks pile up, consider Milkdown or Tiptap with markdown serialization.
+3. Typing in Formatted mode puts every Enter-separated line in its own paragraph. If Boon wants tight single-line breaks, emit trailing-backslash hard breaks instead.

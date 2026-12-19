@@ -1,0 +1,14 @@
+{
+  "name": "markpad",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Offline WYSIWYG markdown editor (PWA + claude.ai artifact)",
+  "scripts": {
+    "build": "esbuild build/entry.js --bundle --minify --format=iife --outfile=lib/editor.js",
+    "serve": "python3 -m http.server 8765"
+  },
+  "devDependencies": {
+    "@toast-ui/editor": "3.2.3",
+    "esbuild": "^0.24.0"
+  }
+}

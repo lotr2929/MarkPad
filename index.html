@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#f6f5f1">
+<title>MarkPad</title>
+<meta name="claude:search" content="MarkPad is a formatted (WYSIWYG) note editor that saves as markdown, with a formatting toolbar, checklists, tables and multiple searchable notes. Open and save .md files, including from Google Drive. Similar to Markor, Typora, Bear or Obsidian.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="lib/editor.css">
+<link rel="stylesheet" href="lib/editor-dark.css">
+<style>
+@font-face{font-family:"MP Serif";src:url(lib/serif.woff2) format("woff2");font-weight:200 900;font-style:normal;font-display:swap}
+@font-face{font-family:"MP Serif";src:url(lib/serif-italic.woff2) format("woff2");font-weight:200 900;font-style:italic;font-display:swap}
+@font-face{font-family:"MP Sans";src:url(lib/sans.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"MP Sans";src:url(lib/sans-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
+:root{
+  --bg:#faf9f5; --panel:#f0eee6; --text:#1f1e1d; --muted:#6f6c66; --border:#e3e0d6;
+  --accent:#c96442; --accent-soft:#f4e3da; --code-bg:#efede5; --danger:#c2410c;
+  --serif:"MP Serif", Georgia, serif; --sans:"MP Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  --body: var(--serif); --fs:17px;
+}
+[data-theme=dark]{
+  --bg:#262624; --panel:#1f1e1d; --text:#eeece6; --muted:#a6a39b; --border:#3a3936;
+  --accent:#d97757; --accent-soft:#4a2f24; --code-bg:#30302e; --danger:#f87171;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--sans)}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Top bar */
+header{display:flex;align-items:center;gap:4px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));
+  background:var(--panel);border-bottom:1px solid var(--border)}
+header .title{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+header .title small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.seg{display:flex;background:var(--border);border-radius:10px;padding:2px;flex:none}
+.seg button{padding:6px 9px;border-radius:8px;font-size:13px;color:var(--muted);min-height:40px}
+.seg button.on{background:var(--bg);color:var(--text);font-weight:600;box-shadow:0 1px 2px #0002}
+.icon-btn{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:20px}
+.icon-btn:active,.icon-btn:hover{background:var(--border)}
+
+/* Editor (Toast UI overrides) */
+#editor{flex:1;min-height:0}
+#editor .toastui-editor-defaultUI{border:0;border-radius:0;font-family:var(--sans)}
+#editor .toastui-editor-toolbar,#editor .toastui-editor-defaultUI-toolbar,#editor .toastui-editor-mode-switch{display:none!important}
+#editor .toastui-editor-contents>:first-child{margin-top:0!important}
+#editor .toastui-editor-main,#editor .toastui-editor-ww-container,#editor .toastui-editor-md-container,
+#editor .ProseMirror,#editor .toastui-editor-defaultUI{background:var(--bg)!important}
+#editor .toastui-editor-contents{font-family:var(--body);font-size:var(--fs);line-height:1.65;color:var(--text);
+  max-width:760px;margin:0 auto;padding:22px 20px 120px}
+#editor .toastui-editor-contents p,#editor .toastui-editor-contents li{color:var(--text);margin:.5em 0}
+#editor .toastui-editor-contents h1,#editor .toastui-editor-contents h2,#editor .toastui-editor-contents h3,
+#editor .toastui-editor-contents h4{font-family:var(--body);color:var(--text);line-height:1.25;border:0;margin:1.2em 0 .4em;font-weight:650}
+#editor .toastui-editor-contents h1{font-size:1.85em;padding-bottom:.25em;border-bottom:1px solid var(--border)}
+#editor .toastui-editor-contents h2{font-size:1.45em}
+#editor .toastui-editor-contents h3{font-size:1.2em}
+#editor .toastui-editor-contents h4{font-size:1.05em}
+#editor .toastui-editor-contents a{color:var(--accent)}
+#editor .toastui-editor-contents blockquote{border-left:3px solid var(--accent);color:var(--muted);padding:0 1em;margin:1em 0}
+#editor .toastui-editor-contents blockquote p{color:var(--muted)}
+#editor .toastui-editor-contents code{font-family:var(--mono);font-size:.85em;background:var(--code-bg);color:var(--text);padding:.15em .35em;border-radius:5px}
+#editor .toastui-editor-contents pre{background:var(--code-bg)!important;border-radius:10px;padding:14px}
+#editor .toastui-editor-contents pre code{background:none;color:var(--text)}
+#editor .toastui-editor-contents table{font-family:var(--sans);font-size:.88em}
+#editor .toastui-editor-contents th{background:var(--panel)!important;color:var(--text)}
+#editor .toastui-editor-contents td,#editor .toastui-editor-contents th{border-color:var(--border)!important;padding:6px 12px!important;color:var(--text)}
+#editor .toastui-editor-contents th{font-weight:650}
+#editor .toastui-editor-contents hr{border-top:1px solid var(--border)}
+#editor .toastui-editor-contents ul>li::before{background-color:var(--muted)}
+#editor .toastui-editor-contents .task-list-item::before{background:transparent!important;border:1.5px solid var(--muted);border-radius:5px;width:16px;height:16px;top:5px}
+#editor .toastui-editor-contents .task-list-item.checked::before{border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat!important}
+#editor .toastui-editor-contents .task-list-item.checked{color:var(--muted);text-decoration:line-through}
+#editor .toastui-editor-contents .placeholder,#editor .ProseMirror .placeholder{color:var(--muted)}
+#editor .toastui-editor-md-container .ProseMirror{font-family:var(--mono);font-size:calc(var(--fs) - 2px);line-height:1.6;color:var(--text);padding:20px 18px 120px;max-width:800px;margin:0 auto}
+#editor .toastui-editor-md-container .toastui-editor{background:var(--bg)}
+#editor .toastui-editor-md-container .ProseMirror *{color:inherit!important}
+#editor .toastui-editor-md-container .ProseMirror{color:var(--text)!important}
+#editor .toastui-editor-md-container .ProseMirror :is(.toastui-editor-md-delimiter,.toastui-editor-md-meta,.toastui-editor-md-list-item-style,.toastui-editor-md-table-delimiter,.toastui-editor-md-thematic-break,.toastui-editor-md-block-quote){color:var(--muted)!important}
+#editor .toastui-editor-md-container .ProseMirror .toastui-editor-md-link-url{color:var(--accent)!important}
+#editor .toastui-editor-md-container .toastui-editor-md-code{background:var(--code-bg);color:var(--text)}
+#editor .toastui-editor-md-splitter,#editor .toastui-editor-md-preview{display:none!important}
+#editor .toastui-editor-md-tab-container{display:none!important}
+
+/* Formatting toolbar */
+#toolbar{display:flex;gap:2px;overflow-x:auto;padding:4px 6px;padding-bottom:max(4px,env(safe-area-inset-bottom));
+  background:var(--panel);border-top:1px solid var(--border);scrollbar-width:none}
+#toolbar::-webkit-scrollbar{display:none}
+#toolbar button{flex:0 0 auto;min-width:44px;height:44px;border-radius:8px;font-size:16px;padding:0 8px}
+#toolbar button:active{background:var(--accent-soft)}
+#toolbar .h{font-family:var(--serif);font-weight:700}
+#toolbar .sep{flex:0 0 1px;background:var(--border);margin:8px 3px}
+.status{font-size:12px;color:var(--muted);padding:3px 12px;background:var(--panel);border-top:1px solid var(--border)}
+
+/* Drawer */
+#drawer{position:fixed;inset:0;z-index:20;display:none}
+#drawer.open{display:block}
+#drawer .scrim{position:absolute;inset:0;background:#0006}
+#drawer .panel{position:absolute;top:0;bottom:0;left:0;width:min(340px,86vw);background:var(--bg);display:flex;flex-direction:column;
+  box-shadow:4px 0 20px #0004;padding-top:env(safe-area-inset-top)}
+#drawer .head{display:flex;gap:8px;padding:12px;border-bottom:1px solid var(--border)}
+input.field{flex:1;width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;font-size:16px}
+.primary{white-space:nowrap;background:var(--accent);color:#fff;border-radius:10px;padding:0 14px;font-weight:600}
+#doclist{flex:1;overflow:auto;padding:6px}
+.doc{display:flex;align-items:center;border-radius:10px}
+.doc.on{background:var(--accent-soft)}
+.doc button.open{flex:1;text-align:left;padding:10px;min-width:0}
+.doc .t{font-family:var(--serif);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc .d{font-size:12px;color:var(--muted)}
+.doc .del{width:40px;height:40px;color:var(--muted);font-size:18px}
+#outline{border-top:1px solid var(--border);max-height:35%;overflow:auto;padding:8px 12px}
+#outline h4{margin:4px 0 6px;font-size:12px;color:var(--muted)}
+#outline button{display:block;width:100%;text-align:left;padding:6px 0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Menu */
+#menu{position:fixed;z-index:30;top:calc(56px + env(safe-area-inset-top));right:8px;background:var(--bg);border:1px solid var(--border);
+  border-radius:12px;box-shadow:0 10px 30px #0004;padding:6px;display:none;min-width:240px;max-height:80vh;overflow:auto}
+#menu.open{display:block}
+#menu button{display:flex;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:8px;font-size:15px}
+#menu button:hover{background:var(--panel)}
+#menu hr{border:0;border-top:1px solid var(--border);margin:4px}
+#menu .row{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;font-size:15px}
+#menu .row span button{display:inline;width:auto;padding:6px 12px;background:var(--panel)}
+
+/* Popover for headings */
+#hpop{position:fixed;z-index:25;bottom:calc(60px + env(safe-area-inset-bottom));left:8px;background:var(--bg);border:1px solid var(--border);
+  border-radius:12px;box-shadow:0 10px 30px #0004;padding:6px;display:none}
+#hpop.open{display:flex;gap:4px}
+#hpop button{padding:10px 14px;border-radius:8px;font-family:var(--serif)}
+#hpop button:hover{background:var(--panel)}
+
+dialog{border:1px solid var(--border);border-radius:14px;background:var(--bg);color:var(--text);padding:16px;width:min(420px,92vw);box-shadow:0 20px 50px #0006}
+dialog::backdrop{background:#0006}
+dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+dialog .acts button{padding:10px 16px;border-radius:10px;background:var(--panel)}
+dialog .acts .go{background:var(--accent);color:#fff}
+dialog .acts .danger{background:var(--danger);color:#fff}
+dialog label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+#drive-list{max-height:55vh;overflow:auto;margin-top:10px}
+#drive-list button{display:block;width:100%;text-align:left;padding:10px;border-radius:8px}
+#drive-list button:hover{background:var(--panel)}
+#drive-list small{color:var(--muted)}
+#fixbar{display:none;align-items:center;gap:10px;padding:8px 12px;background:var(--accent-soft);font-size:14px}
+#fixbar.show{display:flex}
+#fixbar span{flex:1}
+#fixbar button{background:var(--accent);color:#fff;border-radius:8px;padding:8px 12px;font-weight:600}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--text);color:var(--bg);
+  padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;max-width:90vw}
+#toast.show{opacity:.95}
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="btn-drawer" title="Notes" aria-label="Notes">☰</button>
+  <div class="title"><span id="doc-title">Untitled</span><small id="saved">Saved</small></div>
+  <div class="seg" id="modes" role="group" aria-label="Editing mode">
+    <button data-mode="wysiwyg" class="on">Formatted</button>
+    <button data-mode="markdown">MD</button>
+  </div>
+  <button class="icon-btn" id="btn-menu" title="More" aria-label="More">⋮</button>
+</header>
+
+<div id="fixbar"><span>This note shows raw markdown symbols.</span><button id="btn-fix">Fix formatting</button></div>
+<main id="editor"></main>
+<div id="conv" style="position:absolute;left:-9999px;width:300px;height:200px;overflow:hidden" aria-hidden="true"></div>
+
+<div class="status" id="stats"></div>
+<nav id="toolbar">
+  <button data-a="undo" title="Undo" aria-label="Undo">↶</button>
+  <button data-a="redo" title="Redo" aria-label="Redo">↷</button>
+  <span class="sep"></span>
+  <button data-a="heading" class="h" title="Heading">H</button>
+  <button data-a="bold" title="Bold"><b>B</b></button>
+  <button data-a="italic" title="Italic"><i style="font-family:var(--serif)">I</i></button>
+  <button data-a="strike" title="Strikethrough"><s>S</s></button>
+  <button data-a="code" title="Inline code">&lt;/&gt;</button>
+  <span class="sep"></span>
+  <button data-a="bulletList" title="Bullet list">•≡</button>
+  <button data-a="orderedList" title="Numbered list">1.</button>
+  <button data-a="taskList" title="Checklist">☑</button>
+  <button data-a="blockQuote" title="Quote">❝</button>
+  <button data-a="outdent" title="Outdent">⇤</button>
+  <button data-a="indent" title="Indent">⇥</button>
+  <span class="sep"></span>
+  <button data-a="link" title="Link">🔗</button>
+  <button data-a="image" title="Image">🖼</button>
+  <button data-a="codeBlock" title="Code block">{ }</button>
+  <button data-a="table" title="Table">▦</button>
+  <button data-a="hr" title="Divider">―</button>
+</nav>
+<div id="hpop">
+  <button data-h="1" style="font-size:20px;font-weight:700">H1</button>
+  <button data-h="2" style="font-size:18px;font-weight:700">H2</button>
+  <button data-h="3" style="font-size:16px;font-weight:700">H3</button>
+  <button data-h="4" style="font-size:15px;font-weight:700">H4</button>
+  <button data-h="0">Normal</button>
+</div>
+
+<div id="drawer">
+  <div class="scrim"></div>
+  <div class="panel">
+    <div class="head">
+      <input id="search" class="field" type="search" placeholder="Search notes">
+      <button class="primary" id="btn-new">＋ New</button>
+    </div>
+    <div id="doclist"></div>
+    <div id="outline"></div>
+  </div>
+</div>
+
+<div id="menu">
+  <button data-m="open">📂 Open .md file…</button>
+  <button data-m="save">💾 Save as .md</button>
+  <button data-m="driveOpen" class="drive" hidden>☁️ Open from Google Drive…</button>
+  <button data-m="driveSave" class="drive" hidden>☁️ Save to Google Drive</button>
+  <button data-m="share">📤 Share</button>
+  <button data-m="html">🌐 Export as HTML</button>
+  <button data-m="copyhtml">📋 Copy formatted text</button>
+  <hr>
+  <button data-m="fix">🧹 Fix raw markdown symbols</button>
+  <button data-m="theme">🌓 Toggle dark mode</button>
+  <button data-m="font" id="m-font">🔤 Font: Serif</button>
+  <div class="row">Text size <span><button data-m="smaller">A−</button> <button data-m="bigger">A+</button></span></div>
+  <hr>
+  <button data-m="dup">⧉ Duplicate note</button>
+  <button data-m="delete" style="color:var(--danger)">🗑 Delete note</button>
+</div>
+<input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden>
+<div id="toast"></div>
+<dialog id="dlg">
+  <p id="dlg-msg"></p>
+  <div id="dlg-fields"></div>
+  <div class="acts"><button id="dlg-no">Cancel</button><button class="go" id="dlg-ok">OK</button></div>
+</dialog>
+<dialog id="dlg-drive">
+  <input id="drive-q" class="field" type="search" placeholder="Search Drive for markdown or text files">
+  <div id="drive-list"></div>
+  <div class="acts"><button id="drive-close">Close</button></div>
+</dialog>
+
+<script src="lib/editor.js"></script>
+<script>
+'use strict';
+{
+const $ = s => document.querySelector(s);
+const KEY = 'markpad.docs', SKEY = 'markpad.settings';
+
+/* ---------- Storage ---------- */
+const store = {
+  get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true } catch { toast('Storage is full'); return false } }
+};
+let docs = store.get(KEY, []);
+const settings = Object.assign({theme: null, font: 17, family: 'serif', current: null}, store.get(SKEY, {}));
+if (settings.family === 'mono') settings.family = 'serif';
+if (settings.font < 14) settings.font = 17;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const saveSettings = () => store.set(SKEY, settings);
+const saveDocs = () => store.set(KEY, docs);
+
+const WELCOME = `# Welcome to MarkPad
+
+Just write — formatting shows as you type, and every note is saved as **markdown** behind the scenes.
+
+## Try it
+- Use the toolbar above your keyboard for **bold**, *italic*, ~~strikethrough~~, headings and lists
+- Type \`# \` for a heading, \`- \` for a bullet or \`1. \` for a numbered list
+- Tap a checkbox to tick it off
+
+## Checklist
+- [x] Open MarkPad
+- [ ] Write something great
+
+## A table
+| Feature | Markor | MarkPad |
+| --- | --- | --- |
+| Formatted editing | No | Yes |
+| Tap-to-tick checklists | No | Yes |
+
+> Tip: tap **MD** at the top to edit the raw markdown, and **Formatted** to switch back.
+`;
+
+function titleOf(text){
+  const line = (text || '').split('\n').find(l => l.trim() && !/^\s*(\||---|```)/.test(l));
+  if (!line) return 'Untitled';
+  return line.replace(/\\(.)/g, '$1').replace(/^\s*(#+|[-*+]\s+(\[[ xX]\]\s+)?|\d+\.\s+|>\s*)/, '').replace(/[*_`~\[\]]/g, '').replace(/\(http[^)]*\)/g, '').trim().slice(0, 60) || 'Untitled';
+}
+const words = t => (t.replace(/[#*_`>|\-\[\]]/g, ' ').match(/\S+/g) || []).length;
+
+/* ---------- Editor ---------- */
+const isDark = () => settings.theme ? settings.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+let loading = false;
+const editor = new ToastEditor({
+  el: $('#editor'), height: '100%', initialEditType: 'wysiwyg', previewStyle: 'tab',
+  hideModeSwitch: true, toolbarItems: [], usageStatistics: false, autofocus: false,
+  placeholder: 'Start writing…', theme: isDark() ? 'dark' : 'light',
+  events: { change: () => { if (!loading) onChange(); } }
+});
+/* In formatted mode each Enter makes a new paragraph, but the editor writes them out
+   separated by a single newline (which other markdown apps merge into one line).
+   Write proper blank lines instead, and drop the editor's "<br>" placeholders. */
+function tidyMd(t){
+  const lines = t.split('\n'), out = []; let fence = false;
+  const plain = l => l.trim() && !/^\s|^(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||```|~~~|---|\*\*\*|___)/.test(l);
+  for (let i = 0; i < lines.length; i++){
+    let l = lines[i];
+    if (/^\s*(```|~~~)/.test(l)) fence = !fence;
+    if (!fence && l.trim() === '<br>') l = '';
+    out.push(l);
+    const n = lines[i + 1];
+    if (!fence && n !== undefined && plain(l) && n.trim() !== '<br>' && (plain(n) || /^#{1,6}\s/.test(n))) out.push('');
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+const md = () => editor.isWysiwygMode() ? tidyMd(editor.getMarkdown()) : editor.getMarkdown();
+
+let cur = null, loaded = false;
+
+/* Pasted markdown text becomes formatted text, instead of literal ** and # */
+const conv = new ToastEditor({el: $('#conv'), initialEditType: 'wysiwyg', usageStatistics: false, height: '200px', hideModeSwitch: true, toolbarItems: []});
+const looksLikeMd = t => /^\s{0,3}(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s?|```|\|.*\|)|\*\*[^*\n]+\*\*|__[^_\n]+__|\[[^\]\n]+\]\([^)\s]+\)|~~[^~\n]+~~/m.test(t);
+function insertMarkdown(text){
+  conv.setMarkdown(text);
+  const v = editor.wwEditor?.view, cv = conv.wwEditor?.view;
+  if (v && cv){
+    const doc = v.state.schema.nodeFromJSON(cv.state.doc.toJSON());
+    v.dispatch(v.state.tr.replaceSelection(doc.slice(0, doc.content.size)).scrollIntoView());
+    v.focus(); return true;
+  }
+  return false;
+}
+$('#editor').addEventListener('paste', e => {
+  if (!editor.isWysiwygMode()) return;
+  const cd = e.clipboardData; if (!cd) return;
+  const text = cd.getData('text/plain'), html = cd.getData('text/html');
+  if (!text || (html && /<(h\d|ul|ol|li|strong|b|em|table|blockquote|pre)\b/i.test(html)) || !looksLikeMd(text)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  try { if (insertMarkdown(text)) return; } catch (err) { console.warn(err); }
+  editor.insertText(text);
+}, true);
+
+/* Repair notes that were saved with escaped symbols like \# and \*\* */
+const ESC_RE = /\\([\\`*_{}\[\]()#+\-.!|>~])/g;
+const isEscaped = t => (t.match(/(^|\n)\s*\\[#\-*>]|\\\*\\\*/g) || []).length >= 1;
+function fixEscapes(){
+  const t = md(), fixed = t.replace(ESC_RE, '$1').replace(/\\+(?=[A-Za-z0-9])|(?<=[A-Za-z0-9.!?:)])\\+/g, '');
+  if (fixed === t) { toast('Nothing to fix'); return; }
+  loading = true; editor.setMarkdown(fixed, false); loading = false;
+  onChange(); $('#fixbar').classList.remove('show'); toast('Formatting restored – tap ↶ to undo');
+}
+$('#btn-fix').onclick = fixEscapes;
+function newDoc(content = '', select = true){
+  const d = {id: uid(), content, updated: Date.now()};
+  docs.unshift(d); saveDocs();
+  if (select) openDoc(d.id);
+  return d;
+}
+if (!docs.length) newDoc(WELCOME, false);
+cur = docs.find(d => d.id === settings.current) || docs[0];
+
+/* ---------- Saving ---------- */
+let saveTimer;
+const savedLabel = () => cur.drive ? 'Saved · linked to Drive' : 'Saved';
+function onChange(){
+  $('#saved').textContent = 'Editing…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const text = md();
+    cur.content = text; cur.updated = Date.now();
+    docs = [cur, ...docs.filter(d => d !== cur)];
+    if (saveDocs()) $('#saved').textContent = savedLabel();
+    $('#doc-title').textContent = titleOf(text);
+    document.title = titleOf(text) + ' – MarkPad';
+    updateStats(text);
+  }, 500);
+}
+function flushSave(){
+  if (!loaded || !cur) return;
+  clearTimeout(saveTimer);
+  const text = md();
+  if (text !== cur.content){ cur.content = text; cur.updated = Date.now(); saveDocs(); }
+}
+addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => document.hidden && flushSave());
+
+function updateStats(text){
+  const w = words(text);
+  $('#stats').textContent = `${w} words · ~${Math.max(1, Math.round(w / 220))} min read`;
+}
+
+function openDoc(id){
+  flushSave();
+  cur = docs.find(d => d.id === id) || docs[0];
+  settings.current = cur.id; saveSettings();
+  loading = true; editor.setMarkdown(cur.content, false); loading = false;
+  loaded = true;
+  $('#doc-title').textContent = titleOf(cur.content);
+  document.title = titleOf(cur.content) + ' – MarkPad';
+  $('#saved').textContent = savedLabel();
+  updateStats(cur.content); closeDrawer();
+  $('#fixbar').classList.toggle('show', isEscaped(cur.content));
+  const sc = $('#editor .toastui-editor-ww-container .ProseMirror'); if (sc) sc.scrollTop = 0;
+}
+
+/* ---------- Dialog helpers ---------- */
+function ask(msg, {ok = 'OK', danger = false, fields = []} = {}){
+  const dlg = $('#dlg'); $('#dlg-msg').textContent = msg;
+  $('#dlg-ok').textContent = ok; $('#dlg-ok').className = danger ? 'danger' : 'go';
+  const box = $('#dlg-fields'); box.innerHTML = '';
+  const inputs = fields.map(f => {
+    const l = document.createElement('label'); l.textContent = f.label;
+    const i = document.createElement('input'); i.className = 'field'; i.value = f.value || ''; i.placeholder = f.placeholder || '';
+    i.type = f.type || 'text'; box.append(l, i); return i;
+  });
+  return new Promise(res => {
+    const done = v => { dlg.close(); $('#dlg-ok').onclick = $('#dlg-no').onclick = dlg.oncancel = null; res(v); };
+    $('#dlg-ok').onclick = () => done(fields.length ? inputs.map(i => i.value) : true);
+    $('#dlg-no').onclick = () => done(null);
+    dlg.oncancel = () => done(null);
+    inputs.forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#dlg-ok').click(); } });
+    dlg.showModal(); if (inputs[0]) inputs[0].focus();
+  });
+}
+
+/* ---------- Toolbar ---------- */
+const activePM = () => document.querySelector(editor.isMarkdownMode() ? '#editor .toastui-editor-md-container .ProseMirror' : '#editor .toastui-editor-ww-container .ProseMirror');
+function hideKeyboard(){ const a = document.activeElement; if (a && a !== document.body) a.blur(); }
+const exec = (cmd, payload) => { try { editor.exec(cmd, payload) } catch (e) { console.warn(cmd, e) } };
+function selectedText(){ try { return editor.getSelectedText() || '' } catch { return '' } }
+const actions = {
+  undo: () => exec('undo'), redo: () => exec('redo'),
+  bold: () => exec('bold'), italic: () => exec('italic'), strike: () => exec('strike'), code: () => exec('code'),
+  bulletList: () => exec('bulletList'), orderedList: () => exec('orderedList'), taskList: () => exec('taskList'),
+  blockQuote: () => exec('blockQuote'), indent: () => exec('indent'), outdent: () => exec('outdent'),
+  codeBlock: () => exec('codeBlock'), hr: () => exec('thematicBreak'),
+  table: () => exec('addTable', {rowCount: 3, columnCount: 2}),
+  heading(){
+    const open = $('#hpop').classList.toggle('open');
+    if (open) hideKeyboard();
+  },
+  async link(){
+    const sel = selectedText();
+    const r = await ask('Insert link', {ok: 'Insert', fields: [{label: 'Text', value: sel}, {label: 'Web address', value: 'https://', type: 'url'}]});
+    editor.focus();
+    if (r && r[1] && r[1] !== 'https://') exec('addLink', {linkUrl: r[1], linkText: r[0] || r[1]});
+  },
+  async image(){
+    const r = await ask('Insert image', {ok: 'Insert', fields: [{label: 'Image web address', value: 'https://', type: 'url'}, {label: 'Description', placeholder: 'optional'}]});
+    editor.focus();
+    if (r && r[0] && r[0] !== 'https://') exec('addImage', {imageUrl: r[0], altText: r[1] || 'image'});
+  }
+};
+$('#toolbar').addEventListener('pointerdown', e => e.preventDefault()); // keep the keyboard open
+$('#hpop').addEventListener('pointerdown', e => e.preventDefault());
+$('#toolbar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a !== 'heading') $('#hpop').classList.remove('open');
+  actions[b.dataset.a]?.();
+});
+$('#hpop').addEventListener('click', e => {
+  const b = e.target.closest('[data-h]'); if (!b) return;
+  const pm = activePM();
+  pm?.setAttribute('inputmode', 'none');           // stop the keyboard popping back up
+  exec('heading', {level: +b.dataset.h});
+  hideKeyboard();
+  setTimeout(() => pm?.removeAttribute('inputmode'), 400);
+  $('#hpop').classList.remove('open');
+});
+
+/* ---------- Formatted / Markdown mode ---------- */
+function setMode(mode){
+  if ((mode === 'markdown') !== editor.isMarkdownMode()) editor.changeMode(mode, true);
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  settings.mode = mode; saveSettings();
+}
+$('#modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+
+/* ---------- Theme & font ---------- */
+function applyTheme(){
+  const dark = isDark();
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('#editor .toastui-editor-defaultUI')?.classList.toggle('toastui-editor-dark', dark);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#1f1e1d' : '#f0eee6';
+}
+function applyFont(){
+  const r = document.documentElement.style;
+  r.setProperty('--fs', settings.font + 'px');
+  r.setProperty('--body', settings.family === 'sans' ? 'var(--sans)' : 'var(--serif)');
+  $('#m-font').textContent = '🔤 Font: ' + (settings.family === 'sans' ? 'Sans (Inter)' : 'Serif (Source Serif)');
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+/* ---------- Drawer ---------- */
+function fmtDate(t){
+  const d = new Date(t), now = new Date();
+  return d.toDateString() === now.toDateString() ? d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : d.toLocaleDateString();
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function renderList(){
+  flushSave();
+  const q = $('#search').value.toLowerCase();
+  $('#doclist').innerHTML = docs.filter(d => !q || d.content.toLowerCase().includes(q)).map(d => `
+    <div class="doc ${d === cur ? 'on' : ''}">
+      <button class="open" data-id="${d.id}"><div class="t">${esc(titleOf(d.content))}</div>
+        <div class="d">${fmtDate(d.updated)} · ${words(d.content)} words${d.drive ? ' · ☁️' : ''}</div></button>
+      <button class="del" data-del="${d.id}" title="Delete" aria-label="Delete">✕</button>
+    </div>`).join('') || '<p style="padding:12px;color:var(--muted)">No notes found.</p>';
+  const heads = [...md().replace(/```[\s\S]*?```/g, '').matchAll(/^(#{1,4})\s+(.+)$/gm)];
+  $('#outline').innerHTML = heads.length ? '<h4>Outline</h4>' + heads.map((h, i) =>
+    `<button data-hi="${i}" style="padding-left:${(h[1].length - 1) * 14}px">${esc(h[2].replace(/[*_`~]/g, ''))}</button>`).join('') : '';
+}
+function openDrawer(){ renderList(); $('#drawer').classList.add('open'); }
+function closeDrawer(){ $('#drawer').classList.remove('open'); }
+$('#btn-drawer').onclick = openDrawer;
+$('#drawer .scrim').onclick = closeDrawer;
+$('#search').oninput = renderList;
+$('#btn-new').onclick = () => { newDoc(''); editor.focus(); };
+$('#doclist').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]'), op = e.target.closest('[data-id]');
+  if (del) deleteDoc(del.dataset.del);
+  else if (op) openDoc(op.dataset.id);
+});
+$('#outline').addEventListener('click', e => {
+  const b = e.target.closest('[data-hi]'); if (!b) return;
+  closeDrawer();
+  const hs = document.querySelectorAll('#editor .ProseMirror:not([style*="none"]) :is(h1,h2,h3,h4)');
+  hs[+b.dataset.hi]?.scrollIntoView({block: 'start', behavior: 'smooth'});
+});
+async function deleteDoc(id){
+  const d = docs.find(x => x.id === id); if (!d) return;
+  if (!await ask(`Delete "${titleOf(d.content)}"? This can't be undone.`, {ok: 'Delete', danger: true})) return;
+  docs = docs.filter(x => x !== d);
+  if (!docs.length) newDoc('', false);
+  saveDocs();
+  if (d === cur){ loaded = false; openDoc(docs[0].id); } else renderList();
+}
+
+/* ---------- Files ---------- */
+let dl = null, mcp = null;
+const fileName = () => titleOf(md()).replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-').slice(0, 50) + '.md';
+async function download(name, text, type){
+  if (dl){
+    try { await dl.save({filename: name, data: new Blob([text], {type})}); return true }
+    catch { toast('Download not saved'); return false }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return true;
+}
+function exportHtml(){
+  const title = esc(titleOf(md()));
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>body{max-width:720px;margin:40px auto;padding:0 20px;font:17px/1.65 Georgia,"Source Serif 4",serif;color:#1f1e1d}
+h1,h2,h3{line-height:1.25}a{color:#c96442}code{font:.85em ui-monospace,Menlo,monospace;background:#efede5;padding:.15em .35em;border-radius:5px}
+pre{background:#efede5;padding:14px;border-radius:10px;overflow:auto}pre code{background:none}blockquote{border-left:3px solid #c96442;margin:1em 0;padding:0 1em;color:#6f6c66}
+table{border-collapse:collapse}td,th{border:1px solid #e3e0d6;padding:6px 12px}th{background:#f0eee6}img{max-width:100%}</style></head>
+<body>${editor.getHTML()}</body></html>`;
+}
+const menuActions = {
+  open: () => $('#file').click(),
+  async save(){ flushSave(); if (await download(fileName(), md(), 'text/markdown')) toast('Downloaded ' + fileName()); },
+  async share(){
+    flushSave();
+    const text = md(), file = new File([text], fileName(), {type: 'text/markdown'});
+    try {
+      if (navigator.canShare?.({files: [file]})) await navigator.share({files: [file], title: titleOf(text)});
+      else if (navigator.share) await navigator.share({title: titleOf(text), text});
+      else throw new Error('none');
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      try { await navigator.clipboard.writeText(text); toast('Copied to clipboard'); } catch { toast('Sharing failed'); }
+    }
+  },
+  async html(){ if (await download(fileName().replace(/\.md$/, '.html'), exportHtml(), 'text/html')) toast('Exported HTML'); },
+  async copyhtml(){
+    const html = editor.getHTML(), tmp = document.createElement('div'); tmp.innerHTML = html;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type: 'text/html'}), 'text/plain': new Blob([tmp.innerText], {type: 'text/plain'})})]);
+      toast('Copied formatted text');
+    } catch { try { await navigator.clipboard.writeText(md()); toast('Copied as markdown'); } catch { toast('Copy failed'); } }
+  },
+  fix: () => fixEscapes(),
+
+  theme(){ settings.theme = isDark() ? 'light' : 'dark'; saveSettings(); applyTheme(); },
+  font(){ settings.family = settings.family === 'sans' ? 'serif' : 'sans'; saveSettings(); applyFont(); return 'keep'; },
+  bigger(){ settings.font = Math.min(26, settings.font + 1); saveSettings(); applyFont(); return 'keep'; },
+  smaller(){ settings.font = Math.max(13, settings.font - 1); saveSettings(); applyFont(); return 'keep'; },
+  dup(){ flushSave(); const d = newDoc(md(), false); openDoc(d.id); toast('Duplicated'); },
+  delete: () => deleteDoc(cur.id),
+  driveOpen(){ $('#dlg-drive').showModal(); driveSearch(); },
+  async driveSave(){
+    flushSave();
+    const doc = cur, drv = doc.drive || {};
+    const title = drv.name || fileName();
+    toast('Saving to Drive…');
+    let f;
+    try {
+      const args = {title, textContent: md() || ' ', contentMimeType: 'text/markdown', disableConversionToGoogleType: true,
+        addAppProperties: [{name: 'markpad'}]};
+      if (drv.parent) args.parentId = drv.parent;
+      const r = await mcp.callTool('Google Drive', 'create_file', args);
+      let p = r.payload; if (typeof p === 'string') { try { p = JSON.parse(p) } catch {} }
+      f = p?.file || p || {};
+    } catch (e) { return toast(driveErr(e)); }
+    if (!f.id){ toast('Saved to Drive (could not confirm the new file, so the old copy was kept)'); return; }
+    const old = drv.id && drv.owned && drv.id !== f.id ? drv.id : null;
+    doc.drive = {id: f.id, parent: f.parentId || drv.parent || null, name: f.title || title, owned: true};
+    saveDocs(); $('#saved').textContent = savedLabel();
+    if (!old) return toast(drv.id && !drv.owned ? 'Saved next to the original as ' + doc.drive.name : 'Saved to Drive as ' + doc.drive.name);
+    try { await mcp.callTool('Google Drive', 'trash_file', {fileId: old}); toast('Saved to Drive – previous version moved to trash'); }
+    catch { toast('Saved, but the previous copy could not be trashed'); }
+  }
+};
+$('#btn-menu').onclick = e => { e.stopPropagation(); $('#menu').classList.toggle('open'); };
+document.addEventListener('click', e => {
+  if (!e.target.closest('#menu')) $('#menu').classList.remove('open');
+  if (!e.target.closest('#hpop,#toolbar')) $('#hpop').classList.remove('open');
+});
+$('#menu').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  const r = menuActions[b.dataset.m]();
+  if (r !== 'keep') $('#menu').classList.remove('open');
+});
+async function importFiles(files){
+  let last;
+  for (const f of files){ last = newDoc(await f.text(), false); }
+  if (last){ openDoc(last.id); toast(files.length > 1 ? `Opened ${files.length} files` : 'Opened ' + files[0].name); }
+}
+$('#file').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
+if ('launchQueue' in window) launchQueue.setConsumer(async p => {
+  if (p.files?.length) importFiles(await Promise.all(p.files.map(h => h.getFile())));
+});
+
+/* ---------- Google Drive (inside Claude, via your connector) ---------- */
+function driveErr(e){
+  const c = e?.code;
+  if (c === 'approval_required' || c === 'consent_required' || c === 'not_granted') return 'Drive access needs your approval';
+  if (c === 'needs_reauth' || c === 'server_not_connected') return 'Reconnect Google Drive in Claude settings';
+  return 'Google Drive error: ' + String(e?.message || c || 'unknown').slice(0, 80);
+}
+let driveTimer;
+async function driveSearch(){
+  const list = $('#drive-list'), q = $('#drive-q').value.trim().replace(/\\/g, '').replace(/'/g, "\\'");
+  list.innerHTML = '<p style="color:var(--muted)">Searching…</p>';
+  const typeQ = "(mimeType contains 'text/' or title contains '.md')";
+  try {
+    const args = {query: (q ? `title contains '${q}' and ` : '') + typeQ + ' and trashed = false', pageSize: 30, excludeContentSnippets: true};
+    if (!q) args.orderBy = 'modifiedTime desc';
+    const r = await mcp.callTool('Google Drive', 'search_files', args);
+    let p = r.payload; if (typeof p === 'string') { try { p = JSON.parse(p) } catch {} }
+    const files = (p?.files || []).filter(f => !String(f.mimeType).startsWith('application/vnd.google-apps'));
+    list.innerHTML = files.length ? files.map(f => `<button data-fid="${esc(f.id)}" data-name="${esc(f.title)}" data-parent="${esc(f.parentId || '')}">
+      ${esc(f.title)}<br><small>${f.modifiedTime ? esc(new Date(f.modifiedTime).toLocaleString()) : ''}</small></button>`).join('')
+      : '<p style="color:var(--muted)">No markdown or text files found.</p>';
+  } catch (e) { list.innerHTML = ''; const m = document.createElement('p'); m.textContent = driveErr(e); list.append(m); }
+}
+function b64text(b){ const bin = atob(b); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }
+async function driveOpenFile(id, name, parent){
+  toast('Opening ' + name + '…');
+  try {
+    let text = null;
+    try {
+      const r = await mcp.callTool('Google Drive', 'download_file_content', {fileId: id});
+      for (const b of r.content || []){
+        const res = b.resource || b;
+        if (typeof res.blob === 'string'){ text = b64text(res.blob); break; }
+        if (typeof res.text === 'string' && b.type === 'resource'){ text = res.text; break; }
+      }
+      if (text == null && typeof r.payload === 'object' && r.payload?.content) text = b64text(r.payload.content);
+    } catch (e) { if (e?.code !== 'tool_error') throw e; }
+    if (text == null){
+      const r = await mcp.callTool('Google Drive', 'read_file_content', {fileId: id});
+      const p = r.payload; text = typeof p === 'string' ? p : (p?.content ?? p?.text ?? '');
+    }
+    $('#dlg-drive').close();
+    const existing = docs.find(d => d.drive?.id === id);
+    if (existing){ existing.content = text; existing.updated = Date.now(); saveDocs(); loaded = false; openDoc(existing.id); }
+    else { const d = newDoc(text, false); d.drive = {id, parent: parent || null, name, owned: false}; saveDocs(); openDoc(d.id); }
+    toast('Opened ' + name);
+  } catch (e) { toast(driveErr(e)); }
+}
+$('#drive-q').addEventListener('input', () => { clearTimeout(driveTimer); driveTimer = setTimeout(driveSearch, 400); });
+$('#drive-list').addEventListener('click', e => { const b = e.target.closest('[data-fid]'); if (b) driveOpenFile(b.dataset.fid, b.dataset.name, b.dataset.parent); });
+$('#drive-close').onclick = () => $('#dlg-drive').close();
+if (window.claude?.use){
+  claude.use('downloads').then(d => dl = d).catch(() => {});
+  claude.use('mcp').then(m => { mcp = m; if (m) document.querySelectorAll('.drive').forEach(el => el.hidden = false); }).catch(() => {});
+}
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------- Start ---------- */
+applyTheme(); applyFont();
+openDoc(cur.id);
+if (settings.mode === 'markdown') setMode('markdown');
+(() => { // text shared into MarkPad from other apps (Android share sheet)
+  const p = new URLSearchParams(location.search);
+  const parts = [p.get('title') && '# ' + p.get('title'), p.get('text'), p.get('url')].filter(Boolean);
+  if (parts.length){ newDoc(parts.join('\n\n')); history.replaceState(null, '', location.pathname); toast('Added shared text'); }
+})();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.MP = {editor, actions, docs: () => docs};
+}
+</script>
+</body>
+</html>

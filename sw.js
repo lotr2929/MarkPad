@@ -1,6 +1,6 @@
-const CACHE = 'markpad-v7';
+const CACHE = 'markpad-v8';
 const FILES = [
-  './', './index.html', './manifest.webmanifest',
+  './', './index.html', './manifest.webmanifest', './claude-chat.js',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png',
   './lib/editor.js', './lib/editor.css', './lib/editor-dark.css',
   './lib/serif.woff2', './lib/serif-italic.woff2', './lib/sans.woff2', './lib/sans-italic.woff2'

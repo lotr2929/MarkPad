@@ -710,5 +710,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 window.MP = {editor, actions, docs: () => docs};
 }
 </script>
+<!-- Chat button: only inside the claude.ai artifact; sends Claude a screenshot with each message. -->
+<script>window.claudeChat = { bottom: 'calc(env(safe-area-inset-bottom) + 64px)', right: '10px' };</script>
+<script src="claude-chat.js"></script>
 </body>
 </html>

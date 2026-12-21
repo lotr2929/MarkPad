@@ -1,4 +1,4 @@
-const CACHE = 'markpad-v6';
+const CACHE = 'markpad-v7';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png',

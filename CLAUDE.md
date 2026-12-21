@@ -16,6 +16,7 @@ MarkPad is a mobile-first markdown note editor. Boon is replacing Markor (Androi
 - `lib/editor.css` and `lib/editor-dark.css`: Toast UI styles. `index.html` overrides them heavily under `#editor`.
 - `lib/serif*.woff2` is Source Serif 4, the default body font, chosen as the nearest free match to Claude's font. `lib/sans*.woff2` is Inter. Both came from `@fontsource-variable`.
 - `sw.js`: a cache-first service worker. **Bump `CACHE` on every release.**
+- App icon: Boon's MarkPad logo (red upward and blue downward chevrons forming an M, with his Mobius badge bottom right). Sources are in `icons/` (`logo.svg`, `icon.svg` on a white rounded square, `icon-maskable.svg` with the logo inside Android's safe zone). `icon-192.png`, `icon-512.png` and `icon-512-maskable.png` are rendered from them at those sizes.
 - `manifest.webmanifest`: includes `share_target` (Android share sheet → new note) and `file_handlers`.
 
 ## How it works

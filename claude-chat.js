@@ -86,7 +86,33 @@
     ui.send.onclick = send;
     row.append(pick, clip, ui.text, ui.send);
     panel.append(head, ui.list, ui.files, ui.note, row);
+    dragScroll(ui.list);
     document.body.append(panel);
+  }
+  /* Finger scrolling done by the page itself: while Claude works on a message, claude.ai can hold the phone's own
+     scrolling of the panel, but taps and drags still reach the page (Boon, 22 Dec 2026). */
+  function dragScroll(el) {
+    el.style.touchAction = 'none';
+    let d = null, vel = 0, raf = 0;
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return;
+      cancelAnimationFrame(raf); d = { y: e.clientY, t: performance.now(), moved: false };
+    });
+    el.addEventListener('pointermove', e => {
+      if (!d) return;
+      const dy = e.clientY - d.y, now = performance.now();
+      if (!d.moved && Math.abs(dy) < 6) return;
+      d.moved = true; el.scrollTop -= dy;
+      vel = dy / Math.max(1, now - d.t); d.y = e.clientY; d.t = now;
+    });
+    const end = () => {
+      if (!d) return; const moved = d.moved; d = null;
+      if (!moved) return;
+      let v = vel * 16;
+      const step = () => { if (Math.abs(v) < 0.5) return; el.scrollTop -= v; v *= 0.95; raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   }
   function showFiles() {
     ui.files.replaceChildren(...pending.map((f, i) => {
